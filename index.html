@@ -68,10 +68,11 @@ footer{text-align:center;color:#8a98a8;font-size:12px;padding:20px}
 <div class="field"><label>登記對象</label><select id="memberSelect"><option value="all">全組成員</option></select></div>
 </div><div class="buttonrow"><button class="btn primary" id="addTask">確認加分</button></div></div>
 <div class="panel"><h2>📝 個人小考積分登錄</h2><div class="admin-grid"><div class="field"><label>學生</label><select id="studentSelect"></select></div><div class="field"><label>小考成績（0–100）</label><input id="testScore" type="number" min="0" max="100" placeholder="輸入分數"></div><div class="field"><label>小考名稱／日期</label><input id="testName" placeholder="例如：第三次段考範圍小考"></div></div><p class="muted" id="scorePreview">選擇學生並輸入分數，系統會依能力組規則預覽積分。</p><div class="buttonrow"><button class="btn primary" id="addTest">登錄小考積分</button></div></div>
-<div class="panel"><h2>📚 本次競賽設定</h2><div class="field"><label>競賽週期名稱</label><input id="period" placeholder="例如：第三次段考衝刺"></div><div class="buttonrow"><button class="btn gold" id="savePeriod">儲存週期名稱</button><button class="btn soft" id="export">匯出備份 JSON</button></div></div>
+<div class="panel"><h2>📚 本次競賽設定</h2><div class="field"><label>競賽週期名稱</label><input id="period" placeholder="例如：第三次段考衝刺"></div><div class="buttonrow"><button class="btn gold" id="savePeriod">儲存週期名稱</button><button class="btn soft" id="export">匯出備份 JSON</button><button class="btn soft" id="exportExcel">匯出 Excel</button></div></div>
 <div class="panel"><h2>🧾 最近操作紀錄</h2><div class="log" id="logs"></div></div>
 </div></section>
 </main><footer>702 數學進步挑戰賽 · 教師管理／學生觀看</footer>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -122,6 +123,57 @@ $('addTask').onclick=async()=>{try{let i=+$('teamSelect').value,type=$('taskType
 $('addTest').onclick=async()=>{try{let n=+$('studentSelect').value,score=Number($('testScore').value),s=data.students[n];if(!Number.isFinite(score)||score<0||score>100)throw Error('請輸入0至100的成績');let p=pointsFor(s,score);s.score=score;s.points=(s.points||0)+p;s.tests=s.tests||[];s.tests.push({name:$('testName').value||'數學小考',score,points:p});log('小考積分',`${n}號 ${s.name}｜${score}分｜+${p}分`);await persist();render();alert(`已登記：${score}分，增加${p}積分。`)}catch(e){alert(e.message)}};
 $('savePeriod').onclick=async()=>{try{data.period=$('period').value;log('更新競賽週期',data.period);await persist();render();alert('已儲存')}catch(e){alert(e.message)}};
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='702數學競賽備份.json';a.click();URL.revokeObjectURL(a.href)};
+
+$('exportExcel').onclick=()=>{
+  try{
+    if(!window.XLSX) throw new Error('Excel 匯出元件尚未載入，請重新整理網頁後再試。');
+    const wb=XLSX.utils.book_new();
+    const students=roster.map(s=>{
+      const d=data.students?.[s.no]||{};
+      return {'座號':s.no,'姓名':d.name||s.name,'能力組別':d.ability||s.ability,
+        '最近一次小考成績':d.score??0,'累積個人積分':d.points??0,
+        '小考紀錄筆數':Array.isArray(d.tests)?d.tests.length:0};
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(students),'學生總表');
+
+    const teamRows=teams.map((members,i)=>{
+      const ms=members.map(n=>data.students?.[n]).filter(Boolean);
+      const sum=ms.reduce((v,s)=>v+(Number(s.points)||0),0);
+      const avg=ms.length?sum/ms.length:0;
+      const bonus=Number(data.teamBonus?.[i])||0;
+      return {'組別':teamName(i),'組員':ms.map(s=>`${s.no}號 ${s.name}`).join('、'),
+        '組員人數':ms.length,'組員個人積分合計':sum,
+        '組員個人積分平均':Number(avg.toFixed(2)),
+        '全組達標加分':bonus,'排行榜總分':Number((avg+bonus).toFixed(2))};
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(teamRows),'搭檔競賽');
+
+    const testRows=[];
+    roster.forEach(s=>{
+      const d=data.students?.[s.no]||{};
+      (Array.isArray(d.tests)?d.tests:[]).forEach((t,index)=>testRows.push({
+        '座號':s.no,'姓名':d.name||s.name,'能力組別':d.ability||s.ability,
+        '測驗序號':index+1,'小考名稱':t.name||'數學小考',
+        '成績':t.score??'','本次取得積分':t.points??''}));
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(testRows.length?testRows:[{'備註':'目前沒有小考歷史紀錄'}]),'個人小考紀錄');
+
+    const logs=(Array.isArray(data.logs)?data.logs:[]).map((l,i)=>({
+      '序號':i+1,'操作項目':l.title||'','操作內容':l.detail||'','時間':l.time||''}));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(logs.length?logs:[{'備註':'目前沒有操作紀錄'}]),'操作紀錄');
+
+    const settings=[
+      {'項目':'競賽週期名稱','內容':data.period||''},
+      {'項目':'匯出時間','內容':new Date().toLocaleString('zh-TW')},
+      {'項目':'搭檔組數','內容':teams.length},
+      {'項目':'學生人數','內容':roster.length},
+      {'項目':'資料來源','內容':'Firebase 即時資料（匯出當下的資料快照）'}];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(settings),'競賽設定');
+    const safePeriod=String(data.period||'數學競賽').replace(/[\\/:*?"<>|]/g,'_');
+    XLSX.writeFile(wb,`702數學競賽_${safePeriod}_資料匯出.xlsx`);
+  }catch(e){alert('Excel 匯出失敗：'+e.message)}
+};
+
 $('login').onclick=async()=>{try{if(!auth)throw Error('尚未設定 Firebase，請先依 README 完成設定');await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch(e){$('authMsg').textContent='登入失敗：'+e.message}};
 $('logout').onclick=()=>signOut(auth);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['board','individual','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))});
