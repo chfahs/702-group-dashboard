@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>702 數學進步挑戰賽</title>
+<style>
+:root{--navy:#203a56;--blue:#547da5;--gold:#d8ad55;--ink:#263445;--muted:#718096;--paper:#f4f7fb;--line:#e3eaf1;--green:#5a9276;--red:#b85e5e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+header{background:linear-gradient(130deg,#203a56,#365c7d);color:white;padding:26px max(20px,calc((100% - 1180px)/2));}
+header .eyebrow{font-size:12px;letter-spacing:3px;opacity:.8}h1{margin:6px 0;font-size:clamp(26px,4vw,38px)}header p{margin:4px 0 0;color:#dbe7f1}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px auto 0;max-width:1180px;padding:0 18px}
+nav button,.btn{border:0;border-radius:11px;padding:10px 15px;background:white;color:var(--navy);font-weight:700;cursor:pointer}
+nav button.active{background:var(--gold);color:#263445}
+main{max-width:1180px;margin:20px auto;padding:0 18px 50px}
+.status{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:13px;margin:8px 2px 16px}
+.pills{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.pill,.panel,.team,.ability{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 18px #243b5310}
+.pill{padding:17px}.pill small{color:var(--muted)}.pill strong{display:block;font-size:27px;color:var(--navy);margin-top:4px}
+.panel{padding:18px;margin-bottom:18px}.panel h2{margin:0 0 14px;font-size:19px}
+.ranklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.team{padding:13px 15px;display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px}
+.medal{width:36px;height:36px;border-radius:12px;background:#edf2f7;display:grid;place-items:center;font-weight:800;color:var(--navy)}
+.team:first-child .medal{background:#fff1cb;color:#936b16}.team .name{font-weight:800}.team small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.score{font-weight:900;font-size:23px;color:var(--navy);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:#edf1f5;border-radius:8px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#83a9c9,#d8ad55);border-radius:8px}
+.abilities{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.ability{padding:15px;text-align:center}.ability b{font-size:13px;color:var(--muted)}.ability strong{display:block;font-size:27px;color:var(--navy);margin:5px 0}.ability small{color:var(--muted)}
+.hidden{display:none!important}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}
+input,select{width:100%;padding:11px;border:1px solid #d8e1eb;border-radius:10px;background:white;font:inherit;color:var(--ink)}
+button.primary{background:var(--navy);color:white}.buttonrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn.gold{background:#fff1cb;color:#735619}.btn.soft{background:#edf3f8}
+.notice{padding:12px;border-radius:11px;background:#fff8e8;color:#735619;font-size:13px;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:12px}
+.log{max-height:260px;overflow:auto}.muted{color:var(--muted);font-size:13px}.tag{display:inline-block;background:#edf3f8;padding:4px 8px;border-radius:8px;font-size:12px}
+footer{text-align:center;color:#8a98a8;font-size:12px;padding:20px}
+@media(max-width:720px){.pills{grid-template-columns:1fr 1fr}.ranklist{grid-template-columns:1fr}.abilities{grid-template-columns:repeat(2,1fr)}.admin-grid{grid-template-columns:1fr}.status{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">LEARN TOGETHER · GROW TOGETHER</div><h1>702 數學進步挑戰賽</h1><p>每一次完成、每一次突破，都值得被看見。</p></header>
+<nav>
+<button class="active" data-tab="board">即時排行榜</button>
+<button data-tab="individual">個人能力組</button>
+<button data-tab="admin">教師管理</button>
+</nav>
+<main>
+<div class="status"><span id="connection">尚未連線資料庫｜展示模式</span><span id="updated">等待資料更新</span></div>
+<section id="board">
+<div class="pills">
+<div class="pill"><small>目前搭檔組數</small><strong>14 組</strong></div>
+<div class="pill"><small>個人能力組</small><strong>5 組</strong></div>
+<div class="pill"><small>競賽目標</small><strong>一起進步</strong></div>
+</div>
+<div class="panel"><h2>🏆 雙人／三人搭檔排行榜</h2><p class="muted">依各組成員個人積分平均＋全組達標獎勵排名。全組達標時，該組共同加 1 分。</p><div id="teamRanks" class="ranklist"></div></div>
+</section>
+<section id="individual" class="hidden">
+<div class="panel"><h2>📊 五個個人能力組</h2><p class="muted">顯示各組成員累積個人競賽積分總和；點選組別可查看名單與積分。</p><div id="abilityCards" class="abilities"></div></div>
+<div class="panel"><h2 id="peopleTitle">個人積分明細</h2><div id="peopleTable"></div></div>
+</section>
+<section id="admin" class="hidden">
+<div class="panel" id="loginPanel"><h2>🔐 教師登入</h2><p class="muted">只有教師登入後才能登記或修改積分。學生可直接觀看排行榜。</p><div class="admin-grid"><div class="field"><label>教師電子郵件</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>密碼</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="buttonrow"><button class="btn primary" id="login">登入</button><button class="btn soft" id="logout" disabled>登出</button></div><p id="authMsg" class="muted"></p></div>
+<div id="adminTools" class="hidden">
+<div class="notice">登記原則：準時繳交 +2；通過檢查 +2；未準時但期限內補交 +1（與準時繳交二選一）；全組達標整組 +1。小考積分依你的競賽規則登錄。</div>
+<div class="panel"><h2>✏️ 搭檔任務加分</h2>
+<div class="admin-grid">
+<div class="field"><label>搭檔組別</label><select id="teamSelect"></select></div>
+<div class="field"><label>本次任務名稱</label><input id="taskName" placeholder="例如：12/16 小考訂正"></div>
+<div class="field"><label>要登記的項目</label><select id="taskType"><option value="ontime">準時繳交（每位組員 +2）</option><option value="checked">通過檢查（每位組員 +2）</option><option value="late">期限內完成補交（每位組員 +1）</option><option value="team">全組達標（整組共同 +1）</option></select></div>
+<div class="field"><label>登記對象</label><select id="memberSelect"><option value="all">全組成員</option></select></div>
+</div><div class="buttonrow"><button class="btn primary" id="addTask">確認加分</button></div></div>
+<div class="panel"><h2>📝 個人小考積分登錄</h2><div class="admin-grid"><div class="field"><label>學生</label><select id="studentSelect"></select></div><div class="field"><label>小考成績（0–100）</label><input id="testScore" type="number" min="0" max="100" placeholder="輸入分數"></div><div class="field"><label>小考名稱／日期</label><input id="testName" placeholder="例如：第三次段考範圍小考"></div></div><p class="muted" id="scorePreview">選擇學生並輸入分數，系統會依能力組規則預覽積分。</p><div class="buttonrow"><button class="btn primary" id="addTest">登錄小考積分</button></div></div>
+<div class="panel"><h2>📚 本次競賽設定</h2><div class="field"><label>競賽週期名稱</label><input id="period" placeholder="例如：第三次段考衝刺"></div><div class="buttonrow"><button class="btn gold" id="savePeriod">儲存週期名稱</button><button class="btn soft" id="export">匯出備份 JSON</button></div></div>
+<div class="panel"><h2>🧾 最近操作紀錄</h2><div class="log" id="logs"></div></div>
+</div></section>
+</main><footer>702 數學進步挑戰賽 · 教師管理／學生觀看</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,onValue,set,update,push} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+// 依 README 將 Firebase 專案設定貼在下方；未設定時網頁以展示模式呈現。
+const firebaseConfig = {
+  apiKey: "AIzaSyCp1k70j4fuAE2m443Vjp8Qz6BizcBjDWY",
+  authDomain: "math-challenge-3d5d4.firebaseapp.com",
+  databaseURL: "https://math-challenge-3d5d4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "math-challenge-3d5d4",
+  storageBucket: "math-challenge-3d5d4.firebasestorage.app",
+  messagingSenderId: "768157915917",
+  appId: "1:768157915917:web:baf9e63204d25432022e44"
+};
+const TEACHER_UID = "NCX0NIKBjeXyo4vx6ssE5n93n9L2";
+const roster = [
+{no:1,name:"吳侑軒",ability:1},{no:5,name:"林佾鋐",ability:1},{no:7,name:"張恩銘",ability:1},{no:11,name:"陳佑安",ability:1},{no:16,name:"賴祈維",ability:1},{no:26,name:"吳苡瑄",ability:1},
+{no:10,name:"陳羽辰",ability:2},{no:14,name:"蔡奇叡",ability:2},{no:15,name:"鄭衡輿",ability:2},{no:30,name:"陳妍安",ability:2},{no:32,name:"曾荺茹",ability:2},{no:33,name:"黃梓軫",ability:2},
+{no:2,name:"呂運忠",ability:3},{no:4,name:"李品翰",ability:3},{no:8,name:"張凱翔",ability:3},{no:29,name:"莊軒語",ability:3},
+{no:3,name:"李世玄",ability:4},{no:13,name:"蔣佑謙",ability:4},{no:28,name:"張芷晴",ability:4},{no:31,name:"陳宜婷",ability:4},{no:37,name:"葉閔晴",ability:4},
+{no:6,name:"林威宇",ability:5},{no:9,name:"莊孟承",ability:5},{no:12,name:"曾宇豪",ability:5},{no:27,name:"李采榛",ability:5},{no:34,name:"楊荷萱",ability:5},{no:35,name:"楊筱宥",ability:5},{no:36,name:"溫珮妘",ability:5},{no:38,name:"劉書聿",ability:5}
+];
+const teams=[[1,35],[2,15],[3,10],[4,31],[5,9],[6,16],[7,34],[11,12],[14,27],[26,38],[28,30],[32,36],[33,37],[8,13,29]];
+const seed={period:"第三次段考數學挑戰",students:{},teamBonus:{},logs:[]};
+roster.forEach(s=>seed.students[s.no]={...s,score:0,points:0,tests:[]});
+let data=seed,db=null,auth=null,user=null,ready=false;
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const teamName=i=>`第${i+1}組`, teamMembers=i=>teams[i].map(n=>data.students[n]).filter(Boolean);
+function teamScore(i){let ms=teamMembers(i);return ms.reduce((a,s)=>a+(s.points||0),0)/ms.length+(data.teamBonus?.[i]||0)}
+function render(){
+$('teamRanks').innerHTML=teams.map((_,i)=>({i,score:teamScore(i)})).sort((a,b)=>b.score-a.score).map((x,rank)=>{let ms=teamMembers(x.i);return `<div class="team"><div class="medal">${rank===0?'👑':rank+1}</div><div><div class="name">${teamName(x.i)}</div><small>${ms.map(s=>s.no+'號 '+esc(s.name)).join('、')}</small><div class="bar"><i style="width:${Math.min(100,x.score/20*100)}%"></i></div></div><div class="score">${x.score.toFixed(1)}<small>分</small></div></div>`}).join('');
+let sums=[1,2,3,4,5].map(a=>roster.filter(s=>s.ability===a).reduce((v,s)=>v+(data.students[s.no]?.points||0),0));
+$('abilityCards').innerHTML=sums.map((v,i)=>`<div class="ability" data-ability="${i+1}" style="cursor:pointer"><b>第${i+1}能力組</b><strong>${v}</strong><small>累積積分</small></div>`).join('');
+document.querySelectorAll('[data-ability]').forEach(el=>el.onclick=()=>renderPeople(+el.dataset.ability));
+if(!$('peopleTable').dataset.ready)renderPeople(1);
+$('period').value=data.period||'';
+$('updated').textContent='最後更新：'+new Date().toLocaleString('zh-TW');
+$('logs').innerHTML=(data.logs||[]).slice(-30).reverse().map(l=>`<div style="padding:8px 2px;border-bottom:1px solid #e3eaf1"><b>${esc(l.title)}</b><div class="muted">${esc(l.detail)} · ${esc(l.time)}</div></div>`).join('')||'<p class="muted">尚無操作紀錄</p>';
+}
+function renderPeople(a){$('peopleTitle').textContent=`第${a}能力組｜個人積分`;let list=roster.filter(s=>s.ability===a).map(s=>data.students[s.no]).sort((x,y)=>(y.points||0)-(x.points||0));$('peopleTable').dataset.ready='1';$('peopleTable').innerHTML=`<table><thead><tr><th>座號</th><th>姓名</th><th>小考成績</th><th>累積積分</th></tr></thead><tbody>${list.map(s=>`<tr><td>${s.no}</td><td>${esc(s.name)}</td><td>${s.score??'—'}</td><td><b>${s.points||0}</b></td></tr>`).join('')}</tbody></table>`}
+function log(title,detail){data.logs=data.logs||[];data.logs.push({title,detail,time:new Date().toLocaleString('zh-TW')});}
+async function persist(){if(!db||!user||user.uid!==TEACHER_UID)throw Error('請先以教師帳號登入');await set(ref(db,'dashboard'),data);}
+function pointsFor(s,score){if(s.ability<=2){let arr=roster.filter(x=>x.ability===s.ability).map(x=>data.students[x.no]);let rank=1+arr.filter(x=>(x.score??-1)>score).length;return Math.max(1,arr.length-rank+1)}if(s.ability<=4)return score>=60?3:score>=50?2:score>=40?1:0;return score>=90?6:score>=80?5:score>=70?4:score>=60?3:score>=50?2:score>=40?1:0}
+function initSelectors(){ $('teamSelect').innerHTML=teams.map((_,i)=>`<option value="${i}">${teamName(i)}（${teams[i].map(n=>n+'號').join('、')}）</option>`).join('');$('studentSelect').innerHTML=roster.map(s=>`<option value="${s.no}">${s.no}號 ${s.name}（第${s.ability}組）</option>`).join('');}
+$('teamSelect').onchange=()=>{let i=+$('teamSelect').value;$('memberSelect').innerHTML='<option value="all">全組成員</option>'+teams[i].map(n=>`<option value="${n}">${n}號 ${data.students[n].name}</option>`).join('')};
+$('studentSelect').onchange=$('testScore').oninput=()=>{let s=data.students[$('studentSelect').value],v=+$('testScore').value;$('scorePreview').textContent=$('testScore').value!==''?`預計取得 ${pointsFor(s,v)} 分（依目前文件設定的能力組規則）`:'輸入分數以預覽積分'};
+$('addTask').onclick=async()=>{try{let i=+$('teamSelect').value,type=$('taskType').value,member=$('memberSelect').value,title=$('taskName').value||'數學任務';if(type==='team'){data.teamBonus=data.teamBonus||{};data.teamBonus[i]=(data.teamBonus[i]||0)+1;log('全組達標 +1',teamName(i)+'｜'+title)}else{let nums=member==='all'?teams[i]:[+member],pts=type==='ontime'||type==='checked'?2:1;nums.forEach(n=>data.students[n].points=(data.students[n].points||0)+pts);log('任務加分',nums.map(n=>n+'號').join('、')+'｜'+title+'｜每人 +'+pts)}await persist();render();alert('已登記並同步。')}catch(e){alert(e.message)}};
+$('addTest').onclick=async()=>{try{let n=+$('studentSelect').value,score=Number($('testScore').value),s=data.students[n];if(!Number.isFinite(score)||score<0||score>100)throw Error('請輸入0至100的成績');let p=pointsFor(s,score);s.score=score;s.points=(s.points||0)+p;s.tests=s.tests||[];s.tests.push({name:$('testName').value||'數學小考',score,points:p});log('小考積分',`${n}號 ${s.name}｜${score}分｜+${p}分`);await persist();render();alert(`已登記：${score}分，增加${p}積分。`)}catch(e){alert(e.message)}};
+$('savePeriod').onclick=async()=>{try{data.period=$('period').value;log('更新競賽週期',data.period);await persist();render();alert('已儲存')}catch(e){alert(e.message)}};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='702數學競賽備份.json';a.click();URL.revokeObjectURL(a.href)};
+$('login').onclick=async()=>{try{if(!auth)throw Error('尚未設定 Firebase，請先依 README 完成設定');await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch(e){$('authMsg').textContent='登入失敗：'+e.message}};
+$('logout').onclick=()=>signOut(auth);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['board','individual','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))});
+initSelectors();$('teamSelect').dispatchEvent(new Event('change'));render();
+const configured=firebaseConfig.apiKey!=='YOUR_API_KEY'&&firebaseConfig.projectId!=='YOUR_PROJECT';
+if(configured){try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);onAuthStateChanged(auth,async u=>{user=u;$('logout').disabled=!u;$('login').disabled=!!u;$('adminTools').classList.toggle('hidden',!u||u.uid!==TEACHER_UID);$('authMsg').textContent=u?(u.uid===TEACHER_UID?'教師已登入':'此帳號沒有教師修改權限'):'尚未登入';if(u&&u.uid===TEACHER_UID){const snap=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js').then(m=>m.get(ref(db,'dashboard')));if(!snap.exists())await set(ref(db,'dashboard'),seed)}});onValue(ref(db,'dashboard'),snap=>{if(snap.exists()){data=snap.val();render();$('connection').textContent='● 雲端即時同步中';$('connection').style.color='var(--green)'}},e=>{$('connection').textContent='資料庫連線錯誤：'+e.message});}catch(e){$('connection').textContent='Firebase 設定錯誤：'+e.message}}
+else $('connection').textContent='展示模式｜完成 README 設定後啟用跨裝置同步';
+</script>
+</body></html>
